@@ -513,7 +513,7 @@ class ManualSelectionDialog(QDialog):
                 lay.addWidget(lbl, 0, Qt.AlignmentFlag.AlignCenter)
                 scroll = QScrollArea()
                 scroll.setWidgetResizable(True)
-                scroll.setFixedHeight(274)
+                scroll.setMinimumHeight(274)
                 content = QWidget()
                 content.setStyleSheet("background-color: transparent;")
                 scroll_lay = QVBoxLayout(content)
@@ -586,6 +586,7 @@ class ManualSelectionDialog(QDialog):
 
             manual_subs_widget = QWidget()
             manual_subs_widget.setFixedHeight(30)
+            manual_subs_widget.setVisible(self.is_video)
 
             manual_subs_row = QHBoxLayout(manual_subs_widget)
             manual_subs_row.setContentsMargins(0, 0, 0, 0)
@@ -615,7 +616,7 @@ class ManualSelectionDialog(QDialog):
             self.manual_subs_lang_combo = QComboBox()
             self.manual_subs_lang_combo.setObjectName("subtitleCombo")
             self.manual_subs_lang_combo.addItems(list(self.main_app.lang_map.values())[1:])
-            self.manual_subs_lang_combo.setFixedWidth(120)
+            self.manual_subs_lang_combo.setFixedWidth(140)
             self.manual_subs_lang_combo.setCurrentText(self.main_app.lang_map.get(video_cfg.get("langs", "en"), "English"))
             manual_subs_row.addWidget(self.manual_subs_lang_combo)
 
@@ -628,7 +629,7 @@ class ManualSelectionDialog(QDialog):
             self.manual_subs_trans_combo = QComboBox()
             self.manual_subs_trans_combo.setObjectName("subtitleCombo")
             self.manual_subs_trans_combo.addItems(list(self.main_app.lang_map.values()))
-            self.manual_subs_trans_combo.setFixedWidth(120)
+            self.manual_subs_trans_combo.setFixedWidth(140)
             self.manual_subs_trans_combo.setCurrentText(self.main_app.lang_map.get(video_cfg.get("trans_langs", "none"), "None"))
             manual_subs_row.addWidget(self.manual_subs_trans_combo)
 
@@ -793,7 +794,7 @@ class SettingsDialog(QDialog):
         w = QWidget(); layout = QVBoxLayout(w); layout.setContentsMargins(16, 16, 16, 16); layout.setSpacing(18)
         
         header_box = QVBoxLayout(); header_box.setSpacing(4)
-        title = QLabel("CopynDown - © 2026 DanMixerBR"); title.setStyleSheet("font-size: 16px; font-weight: 700;")
+        title = QLabel("CopynDown - © 2027 DanMixerBR"); title.setStyleSheet("font-size: 16px; font-weight: 700;")
         version = QLabel(f"Version {self.main_app.version}"); version.setObjectName("muted")
         header_box.addWidget(title); header_box.addWidget(version)
         layout.addLayout(header_box)
@@ -849,7 +850,7 @@ class SettingsDialog(QDialog):
         
         layout.addSpacing(10)
         theme_row = QHBoxLayout(); theme_row.addWidget(QLabel("Theme:"))
-        self.theme_combo = QComboBox(); self.theme_combo.addItems(["Dark", "Light"]); self.theme_combo.setFixedWidth(200)
+        self.theme_combo = QComboBox(); self.theme_combo.addItems(["Dark", "Light"]); self.theme_combo.setFixedWidth(120)
         self.theme_combo.setCurrentText(CURRENT_THEME.capitalize()); theme_row.addWidget(self.theme_combo); theme_row.addStretch(1); layout.addLayout(theme_row)
         
         layout.addSpacing(10); layout.addWidget(self._section("Outputs"))
@@ -857,7 +858,7 @@ class SettingsDialog(QDialog):
         self.aud_path = self._path_row(layout, "Audio output folder:", self.cfg["General"].get("audio_path", "~/Music/CopynDown"), True)
         
         row = QHBoxLayout(); row.addWidget(QLabel("Filename template:"))
-        self.tmpl_combo = QComboBox(); self.tmpl_combo.addItems(["Title (Default)", "Title + Video ID", "Title + Format ID", "Title + Resolution"]); self.tmpl_combo.setFixedWidth(200)
+        self.tmpl_combo = QComboBox(); self.tmpl_combo.addItems(["Title (Default)", "Title + Video ID", "Title + Format ID", "Title + Resolution"]); self.tmpl_combo.setFixedWidth(180)
         self.tmpl_combo.setCurrentText(self.cfg["General"].get("file_template", "Title (Default)")); row.addWidget(self.tmpl_combo); row.addStretch(1); layout.addLayout(row)
 
         layout.addStretch(1); return w
@@ -1003,41 +1004,99 @@ class SettingsDialog(QDialog):
         layout.addStretch(1); return w
 
     def _network_tab(self):
-        w = QWidget(); layout = QVBoxLayout(w); layout.setContentsMargins(0, 0, 0, 0); layout.setSpacing(0)
-        layout.addWidget(self._section("Network Options")); layout.addSpacing(12)
-        
-        row4 = QHBoxLayout(); row4.setSpacing(10); row4.addWidget(QLabel("Speed limit:"))
-        self.speed_combo = QComboBox(); self.speed_combo.addItems(["Unlimited", "1 MB/s", "5 MB/s", "10 MB/s", "25 MB/s", "50 MB/s"])
-        self.speed_combo.setFixedWidth(140); self.speed_combo.setCurrentText(self.cfg["General"].get("speed_limit", "Unlimited"))
-        row4.addWidget(self.speed_combo); row4.addStretch(1); layout.addLayout(row4)
+        w = QWidget()
+        layout = QVBoxLayout(w)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
 
-        layout.addSpacing(10); self.cb_proxy = Switch("Use Proxy Server"); self.cb_proxy.setChecked(self.cfg["General"].get("use_proxy", False))
+        layout.addWidget(self._section("Network Options"))
+        layout.addSpacing(12)
+
+        self.cb_proxy = Switch("Use Proxy Server")
+        self.cb_proxy.setChecked(self.cfg["General"].get("use_proxy", False))
         layout.addWidget(self.cb_proxy)
-        
+
         layout.addSpacing(10)
-        
+
         self.proxy_entry = QLineEdit(self.cfg["General"].get("proxy_url", ""))
         self.proxy_entry.setPlaceholderText("http://ip:port or socks5://ip:port")
         self.proxy_entry.setFixedWidth(350)
         self.proxy_entry.setEnabled(self.cb_proxy.isChecked())
-        self.cb_proxy.toggled.connect(self.proxy_entry.setEnabled) 
+        self.cb_proxy.toggled.connect(self.proxy_entry.setEnabled)
         layout.addWidget(self.proxy_entry)
-        
-        layout.addSpacing(10); row1 = QHBoxLayout(); row1.setSpacing(10); row1.addWidget(QLabel("Max retries:"))
-        self.retries = QLineEdit(self.cfg["General"].get("max_retries", "10")); self.retries.setFixedWidth(60); row1.addWidget(self.retries); row1.addStretch(1); layout.addLayout(row1)
-        
-        layout.addSpacing(10); row2 = QHBoxLayout(); row2.setSpacing(10); row2.addWidget(QLabel("Delay mode:"))
-        self.delay = QComboBox(); self.delay.addItems(["None", "Playlist Only", "All Downloads"]); self.delay.setFixedWidth(140); self.delay.setCurrentText(self.cfg["General"].get("delay_mode", "Playlist Only")); row2.addWidget(self.delay); row2.addStretch(1); layout.addLayout(row2)
-        
-        layout.addSpacing(10); row3 = QHBoxLayout(); row3.setSpacing(6)
-        row3.addWidget(QLabel("Sleep intervals (Sec):  Min")); self.s_min = QLineEdit(self.cfg["General"].get("sleep_min", "2")); self.s_min.setFixedWidth(40); row3.addWidget(self.s_min)
-        row3.addWidget(QLabel("Max")); self.s_max = QLineEdit(self.cfg["General"].get("sleep_max", "5")); self.s_max.setFixedWidth(40); row3.addWidget(self.s_max)
-        row3.addWidget(QLabel("Requests")); self.s_req = QLineEdit(self.cfg["General"].get("sleep_req", "1")); self.s_req.setFixedWidth(40); row3.addWidget(self.s_req); row3.addStretch(1); layout.addLayout(row3)
-        
+
+        layout.addSpacing(12)
+
+        net_grid = QGridLayout()
+        net_grid.setContentsMargins(0, 0, 0, 0)
+        net_grid.setHorizontalSpacing(10)
+        net_grid.setVerticalSpacing(10)
+        net_grid.setColumnStretch(2, 1)
+
+        net_grid.addWidget(QLabel("Speed limit:"), 0, 0)
+        self.speed_combo = QComboBox()
+        self.speed_combo.addItems(["Unlimited", "1 MB/s", "5 MB/s", "10 MB/s", "25 MB/s", "50 MB/s"])
+        self.speed_combo.setFixedWidth(140)
+        self.speed_combo.setCurrentText(self.cfg["General"].get("speed_limit", "Unlimited"))
+        net_grid.addWidget(self.speed_combo, 0, 1)
+
+        net_grid.addWidget(QLabel("Concurrent fragments:"), 1, 0)
+        self.frag_combo = QComboBox()
+        self.frag_combo.addItems(["1 (Default)", "2", "4", "8"])
+        self.frag_combo.setFixedWidth(140)
+        saved_frag = str(self.cfg["General"].get("concurrent_fragments", "1 (Default)"))
+        self.frag_combo.setCurrentText("1 (Default)" if saved_frag == "1" else saved_frag)
+        net_grid.addWidget(self.frag_combo, 1, 1)
+
+        net_grid.addWidget(QLabel("Max retries:"), 2, 0)
+        self.retries = QLineEdit(self.cfg["General"].get("max_retries", "10"))
+        self.retries.setFixedWidth(40)
+        net_grid.addWidget(self.retries, 2, 1)
+
+        layout.addLayout(net_grid)
+
+        layout.addSpacing(24)
+        layout.addWidget(self._section("Delay"))
+        layout.addSpacing(12)
+
+        row2 = QHBoxLayout()
+        row2.setSpacing(10)
+        row2.addWidget(QLabel("Delay mode:"))
+        self.delay = QComboBox()
+        self.delay.addItems(["None", "Playlist Only", "All Downloads"])
+        self.delay.setFixedWidth(140)
+        self.delay.setCurrentText(self.cfg["General"].get("delay_mode", "Playlist Only"))
+        row2.addWidget(self.delay)
+        row2.addStretch(1)
+        layout.addLayout(row2)
+
         layout.addSpacing(10)
-        
-        c_box = QFrame(); c_box.setObjectName("cookieBox"); c_box.setStyleSheet(f"QFrame#cookieBox {{ background-color: {COLORS['card']}; border-radius: 10px; }}")
-        c_lay = QVBoxLayout(c_box); c_lay.setContentsMargins(0, 10, 15, 10); c_lay.setSpacing(12)
+
+        row3 = QHBoxLayout()
+        row3.setSpacing(6)
+        row3.addWidget(QLabel("Sleep intervals (Sec):  Min"))
+        self.s_min = QLineEdit(self.cfg["General"].get("sleep_min", "5"))
+        self.s_min.setFixedWidth(40)
+        row3.addWidget(self.s_min)
+        row3.addWidget(QLabel("Max"))
+        self.s_max = QLineEdit(self.cfg["General"].get("sleep_max", "10"))
+        self.s_max.setFixedWidth(40)
+        row3.addWidget(self.s_max)
+        row3.addWidget(QLabel("Requests"))
+        self.s_req = QLineEdit(self.cfg["General"].get("sleep_req", "1"))
+        self.s_req.setFixedWidth(40)
+        row3.addWidget(self.s_req)
+        row3.addStretch(1)
+        layout.addLayout(row3)
+
+        layout.addSpacing(10)
+
+        c_box = QFrame()
+        c_box.setObjectName("cookieBox")
+        c_box.setStyleSheet(f"QFrame#cookieBox {{ background-color: {COLORS['card']}; border-radius: 10px; }}")
+        c_lay = QVBoxLayout(c_box)
+        c_lay.setContentsMargins(0, 10, 15, 10)
+        c_lay.setSpacing(12)
         c_lay.addWidget(self._section("Cookies"))
         self.cb_cookies = Switch("Use cookies file")
         self.cb_cookies.setChecked(self.cfg["General"].get("use_cookies", True))
@@ -1046,11 +1105,20 @@ class SettingsDialog(QDialog):
         r_row = QHBoxLayout()
         self.r_auto = QRadioButton("Auto-extract (Edge/Firefox/Brave)")
         self.r_txt = QRadioButton("Import from text file")
-        r_row.addWidget(self.r_auto); r_row.addSpacing(10); r_row.addWidget(self.r_txt); r_row.addStretch(1); c_lay.addLayout(r_row)
-        
+        r_row.addWidget(self.r_auto)
+        r_row.addSpacing(10)
+        r_row.addWidget(self.r_txt)
+        r_row.addStretch(1)
+        c_lay.addLayout(r_row)
+
         stack = QStackedWidget()
-        p_auto = QWidget(); p_auto_lay = QVBoxLayout(p_auto); p_auto_lay.setContentsMargins(0, 2, 0, 0); p_auto_lay.setSpacing(8)
-        n_auto = QLabel("Note: May require closing the browser or running the app as Administrator."); n_auto.setObjectName("muted"); p_auto_lay.addWidget(n_auto)
+        p_auto = QWidget()
+        p_auto_lay = QVBoxLayout(p_auto)
+        p_auto_lay.setContentsMargins(0, 2, 0, 0)
+        p_auto_lay.setSpacing(8)
+        n_auto = QLabel("Note: May require closing the browser or running the app as Administrator.")
+        n_auto.setObjectName("muted")
+        p_auto_lay.addWidget(n_auto)
         row_ext = QHBoxLayout()
         self.browser_combo = QComboBox()
         self.browser_combo.addItems(["Edge", "Firefox", "Brave", "Safari"])
@@ -1058,9 +1126,14 @@ class SettingsDialog(QDialog):
         saved_browser = self.cfg["General"].get("cookie_browser", "Edge")
         if saved_browser in ["Edge", "Firefox", "Brave", "Safari"]:
             self.browser_combo.setCurrentText(saved_browser)
-        
-        btn_ext = QPushButton("Extract cookies"); btn_ext.setObjectName("primaryButton"); btn_ext.setFixedWidth(120)
-        row_ext.addWidget(self.browser_combo); row_ext.addWidget(btn_ext); row_ext.addStretch(1); p_auto_lay.addLayout(row_ext)
+
+        btn_ext = QPushButton("Extract cookies")
+        btn_ext.setObjectName("primaryButton")
+        btn_ext.setFixedWidth(120)
+        row_ext.addWidget(self.browser_combo)
+        row_ext.addWidget(btn_ext)
+        row_ext.addStretch(1)
+        p_auto_lay.addLayout(row_ext)
 
         def perform_extraction():
             btn_ext.setEnabled(False); btn_ext.setText("Extracting...")
@@ -1200,6 +1273,7 @@ class SettingsDialog(QDialog):
         self.vid_path.setText(format_display_path("~/Videos/CopynDown"))
         self.aud_path.setText(format_display_path("~/Music/CopynDown"))
         self.cookie_path.setText(format_display_path("bin/cookies.txt"))
+        self.cb_cookies.setChecked(True)
         self.browser_combo.setCurrentText("Edge")
         self.r_auto.setChecked(True)
         self.theme_combo.setCurrentText("Dark")
@@ -1216,8 +1290,9 @@ class SettingsDialog(QDialog):
         self.lang_combo.setCurrentText("English"); self.trans_combo.setCurrentText("None")
         self.prof_combo.setCurrentText("High Quality"); self.tmpl_combo.setCurrentText("Title (Default)")
         self.delay.setCurrentText("Playlist Only")
-        self.retries.setText("10"); self.s_min.setText("2"); self.s_max.setText("5"); self.s_req.setText("1")
+        self.retries.setText("10"); self.s_min.setText("5"); self.s_max.setText("10"); self.s_req.setText("1")
         self.speed_combo.setCurrentText("Unlimited")
+        self.frag_combo.setCurrentText("1 (Default)")
         self.cb_proxy.setChecked(False); self.proxy_entry.setText("")
         self.cb_custom.setChecked(False)
         self.crf_entry.setText("18")
@@ -1243,6 +1318,7 @@ class SettingsDialog(QDialog):
             "delay_mode": self.delay.currentText(), "sleep_min": self.s_min.text(), "sleep_max": self.s_max.text(), "sleep_req": self.s_req.text(),
             "conv_profile": self.prof_combo.currentText(),
             "speed_limit": self.speed_combo.currentText(),
+            "concurrent_fragments": self.frag_combo.currentText().split()[0],
             "use_proxy": self.cb_proxy.isChecked(),
             "proxy_url": self.proxy_entry.text(),
             "theme": sel_theme,
@@ -1325,7 +1401,12 @@ class CopynDownApp(QMainWindow):
         self.history_timer.setSingleShot(True)
         self.history_timer.timeout.connect(self._do_save_history)
 
-        self.re_progress = re.compile(r'(\d+\.\d+)%')
+        self.re_progress = re.compile(
+            r'(\d+(?:\.\d+)?)%'
+            r'(?:\s+of\s+~?\s*([\d.]+)\s*([KMGTP]?i?B))?'
+            r'(?:\s+at\s+(Unknown|\d+(?:\.\d+)?)\s*([KMGTP]?i?B/s))?'
+            r'(?:\s+ETA\s+(Unknown|[\d:]+))?'
+        )
         self.valid_domains = [
             "youtube.com", "youtu.be", "instagram.com", "tiktok.com", "twitter.com", 
             "//x.com", ".x.com", "facebook.com", "fb.watch", "twitch.tv", "clips.twitch.tv", 
@@ -1334,6 +1415,11 @@ class CopynDownApp(QMainWindow):
             "rumble.com", "bandcamp.com", "mixcloud.com", "kick.com", "odysee.com",
             "kwai.com", "kw.ai", "globo.com"
         ]
+        self.social_domains = (
+            "instagram.com", "tiktok.com", "kwai.com", "kw.ai", "twitter.com",
+            "//x.com", ".x.com", "facebook.com", "fb.watch", "reddit.com", 
+            "linkedin.com", "pinterest.com", "snapchat.com"
+            )
         self.full_logs_list = ["--- Program Logs ---"]
 
         self.config_data = {
@@ -1343,9 +1429,9 @@ class CopynDownApp(QMainWindow):
                 "video_path": format_display_path("~/Videos/CopynDown"), "audio_path": format_display_path("~/Music/CopynDown"),
                 "prefer_video": False, "check_updates_startup": True, "debug_mode": False, "notifications": True,
                 "max_retries": "10", "file_template": "Title (Default)", "delay_mode": "Playlist Only", 
-                "sleep_min": "2", "sleep_max": "5", "sleep_req": "1", "conv_profile": "High Quality",
+                "sleep_min": "5", "sleep_max": "10", "sleep_req": "1", "conv_profile": "High Quality",
                 "custom_profile": False, "custom_crf": "18", "custom_preset": "faster", "custom_cpu_used": "4",
-                "speed_limit": "Unlimited", "use_proxy": False, "proxy_url": ""                
+                "speed_limit": "Unlimited", "concurrent_fragments": "1 (Default)", "use_proxy": False, "proxy_url": ""                
             },
             self.TAB_VID: {"thumb": True, "meta": False, "native_subs": False, "auto_subs": False, "embed_subs": False, "langs": "en", "trans_langs": "none"},
             self.TAB_AUD: {"thumb": True, "meta": True}
@@ -1466,7 +1552,7 @@ class CopynDownApp(QMainWindow):
     def _create_queue_row(self):
         f = QFrame()
         f.setObjectName("queueCard")
-        f.setMinimumHeight(65)
+        f.setMinimumHeight(75)
         f.setStyleSheet(
             f"QFrame#queueCard {{ background-color: {COLORS['input']}; border: 1px solid transparent; border-radius: 8px; }}"
         )
@@ -1494,7 +1580,7 @@ class CopynDownApp(QMainWindow):
         f.mouseDoubleClickEvent = on_card_double_click
 
         f_lay = QHBoxLayout(f)
-        f_lay.setContentsMargins(12, 10, 12, 10)
+        f_lay.setContentsMargins(12, 12, 12, 12)
 
         btn_action = QPushButton()
         btn_action.setFixedSize(32, 32)
@@ -1506,7 +1592,7 @@ class CopynDownApp(QMainWindow):
 
         info_lay = QVBoxLayout()
         info_lay.setAlignment(Qt.AlignmentFlag.AlignVCenter)
-        info_lay.setSpacing(4)
+        info_lay.setSpacing(6)
 
         name_lbl = ElidedLabel("")
         name_lbl.setMinimumWidth(50)
@@ -1616,7 +1702,7 @@ class CopynDownApp(QMainWindow):
             if action == open_file_action and has_valid_file:
                 self.open_specific_file(resolved_file)
             elif action == open_action:
-                self.open_specific_folder(dest_folder)
+                self.open_specific_folder(dest_folder, resolved_file)
             elif action == stop_resume_action and is_in_progress:
                 if status in ("Running", "Pending"):
                     self.stop_queue_item(index)
@@ -1656,13 +1742,55 @@ class CopynDownApp(QMainWindow):
             self.save_history()
             self._do_update_queue_ui()
 
-    def open_specific_folder(self, folder_path):
+    def open_specific_folder(self, folder_path, file_path=None):
         try:
-            p = os.path.realpath(os.path.expanduser(folder_path))
-            if os.path.exists(p):
-                if self.is_windows: os.startfile(p)
-                elif sys.platform == "darwin": subprocess.Popen(["open", p])
-                else: subprocess.Popen(["xdg-open", p])
+            target_file = ""
+            if file_path:
+                cand = os.path.realpath(os.path.expanduser(file_path))
+                if os.path.isfile(cand):
+                    target_file = cand
+
+            if target_file:
+                if self.is_windows:
+                    win_file = os.path.normpath(target_file)
+                    subprocess.Popen(f'explorer /select,"{win_file}"')
+                    return
+                if sys.platform == "darwin":
+                    subprocess.Popen(["open", "-R", target_file])
+                    return
+                try:
+                    from pathlib import Path
+                    file_uri = Path(target_file).as_uri().replace("'", "%27")
+                    clean_env = os.environ.copy()
+                    clean_env.pop("LD_LIBRARY_PATH", None)
+                    clean_env.pop("GTK_PATH", None)
+                    res = subprocess.run(
+                        [
+                            "gdbus", "call", "--session",
+                            "--dest", "org.freedesktop.FileManager1",
+                            "--object-path", "/org/freedesktop/FileManager1",
+                            "--method", "org.freedesktop.FileManager1.ShowItems",
+                            f"['{file_uri}']", ""
+                        ],
+                        env=clean_env,
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL,
+                        timeout=3,
+                    )
+                    if res.returncode == 0:
+                        return
+                except Exception:
+                    pass
+                folder_path = os.path.dirname(target_file)
+
+            p = os.path.realpath(os.path.expanduser(folder_path)) if folder_path else ""
+            if p and os.path.exists(p):
+                if self.is_windows:
+                    os.startfile(p)
+                elif sys.platform == "darwin":
+                    subprocess.Popen(["open", p])
+                else:
+                    subprocess.Popen(["xdg-open", p])
         except Exception as e:
             self.add_to_log(f">>> Failed to open folder: {e}")
 
@@ -1670,10 +1798,10 @@ class CopynDownApp(QMainWindow):
         if 0 <= index < len(self.download_queue):
             task = self.download_queue[index]
             status = task.get("status")
-            if status == "Running":
+            if status in ("Running", "Pending"):
                 self.stop_queue_item(index)
             elif status == "Completed":
-                self.open_specific_folder(task.get("dest_folder", ""))
+                self.open_specific_folder(task.get("dest_folder", ""), self._resolve_task_file(task))
             else:
                 self.restart_queue_item(index)
 
@@ -1687,6 +1815,18 @@ class CopynDownApp(QMainWindow):
                 self.update_queue_ui()
                 self.save_history()
 
+    def _get_video_output_template(self, url):
+        if any(d in url.lower() for d in self.social_domains):
+            return "%(uploader)s [%(id)s].%(ext)s"
+        tmpl_map = {
+            "Title (Default)": "%(title)s.%(ext)s",
+            "Title + Video ID": "%(title)s [%(id)s].%(ext)s",
+            "Title + Format ID": "%(title)s [%(format_id)s].%(ext)s",
+            "Title + Resolution": "%(title)s [%(resolution)s].%(ext)s",
+        }
+        selected = self.config_data.get("General", {}).get("file_template", "Title (Default)")
+        return tmpl_map.get(selected, "%(title)s.%(ext)s")
+    
     def _refresh_task_with_current_settings(self, task):
         old_cmd = task.get("cmd", [])
         if not old_cmd:
@@ -1779,19 +1919,7 @@ class CopynDownApp(QMainWindow):
 
         dest_folder = os.path.expanduser(gen_cfg.get("video_path") if is_video else gen_cfg.get("audio_path"))
         if is_video:
-            social_domains = [
-                "instagram.com", "tiktok.com", "kwai.com", "kw.ai", "twitter.com",
-                ".x.com", "facebook.com", "fb.watch", "reddit.com", "linkedin.com",
-                "pinterest.com", "snapchat.com"
-            ]
-            tmpl_map = {
-                "Title (Default)": "%(title)s.%(ext)s",
-                "Title + Video ID": "%(title)s [%(id)s].%(ext)s",
-                "Title + Format ID": "%(title)s [%(format_id)s].%(ext)s",
-                "Title + Resolution": "%(title)s [%(resolution)s].%(ext)s",
-            }
-            is_social = any(d in url for d in social_domains)
-            o_tmpl = "%(uploader)s [%(id)s].%(ext)s" if is_social else tmpl_map.get(gen_cfg.get("file_template", "Title (Default)"), "%(title)s.%(ext)s")
+            o_tmpl = self._get_video_output_template(url)
             new_cmd.extend(["-o", f"{dest_folder}/{o_tmpl}", "-o", f"subtitle:{dest_folder}/subtitles/{o_tmpl}", url])
         else:
             new_cmd.extend(["-o", f"{dest_folder}/%(playlist_index&{{}}. |)s%(title)s.%(ext)s", url])
@@ -1810,6 +1938,7 @@ class CopynDownApp(QMainWindow):
             task["status"] = "Pending"
             task["progress"] = 0
             task.pop("progress_text", None)
+            task.pop("footer_progress_text", None)
             self.update_queue_ui()
             self.save_history()
             if not getattr(self, 'is_queue_running', False):
@@ -1825,7 +1954,7 @@ class CopynDownApp(QMainWindow):
             row["progress"].setVisible(True)
             row["progress"].setValue(task.get("progress", 0))
             row["progress"].setRange(0, 0 if task.get("is_convert") else 100)
-            row["status"].setText(task.get("progress_text", "Downloading..." if not task.get("is_convert") else "Converting..."))
+            row["status"].setText(task.get("progress_text", "Starting..."))
             row["status"].setStyleSheet(f"color: {COLORS['muted']}; font-size: 11px; font-weight: bold;")
             self._set_action_icon(row["action"], "stop", "⏹")
         else:
@@ -1844,9 +1973,9 @@ class CopynDownApp(QMainWindow):
                 row["status"].setStyleSheet(f"color: {COLORS['muted']}; font-size: 11px; font-weight: bold;")
                 self._set_action_icon(row["action"], "play", "▶")
             else:
-                row["status"].setText("Pending")
-                row["status"].setStyleSheet(f"color: {COLORS['muted']}; font-size: 11px;")
-                self._set_action_icon(row["action"], "play", "▶")
+                row["status"].setText("Queued")
+                row["status"].setStyleSheet(f"color: {COLORS['muted']}; font-size: 11px; font-weight: bold;")
+                self._set_action_icon(row["action"], "stop", "⏹")
 
         is_selected = (task is getattr(self, "selected_task", None))
         border = f"1px solid {COLORS['blue']}" if is_selected else "1px solid transparent"
@@ -1880,14 +2009,16 @@ class CopynDownApp(QMainWindow):
         """Atualiza os textos/barra do card ativo na Activity e apenas o label de status no rodapé."""
         for i, task in enumerate(self.download_queue):
             if task.get("status") == "Running":
-                status_txt = task.get("progress_text", "Downloading..." if not task.get("is_convert") else "Converting...")
+                status_txt = task.get("progress_text", "Starting...")
+                footer_txt = task.get("footer_progress_text", status_txt)
                 
-                # Atualiza somente o texto no rodapé da tela principal (mantendo self.progress oculta)
+                # Atualiza somente o texto resumido no rodapé da tela principal (mantendo self.progress oculta)
                 if getattr(self, "progress_label", None) and not self.is_updating:
-                    self.progress_label.setText(status_txt)
-                    self.progress_label.setStyleSheet("font-size: 11px;")
+                    self.progress_label.setText(footer_txt)
+                    if self.progress_label.styleSheet() != "font-size: 11px;":
+                        self.progress_label.setStyleSheet("font-size: 11px;")
 
-                # Atualiza o card individual dentro da aba Activity
+                # Atualiza o card individual completo dentro da aba Activity
                 if hasattr(self, "queue_rows") and i < len(self.queue_rows):
                     row = self.queue_rows[i]
                     row["progress"].setValue(task.get("progress", 0))
@@ -1906,7 +2037,7 @@ class CopynDownApp(QMainWindow):
 
     def _do_update_queue_ui(self):
         if hasattr(self, 'queue_btn'):
-            active_count = sum(1 for t in self.download_queue if t.get("status") in ["Pending", "Running", "Stopped"])
+            active_count = sum(1 for t in self.download_queue if t.get("status") in ["Pending", "Running"])
             if active_count > 0:
                 self.queue_btn.setText(f" Activity ({active_count})")
             else:
@@ -2039,12 +2170,12 @@ class CopynDownApp(QMainWindow):
         row1_layout = QGridLayout(self.row1_widget); row1_layout.setContentsMargins(0, 5, 0, 0); row1_layout.setHorizontalSpacing(20); row1_layout.setVerticalSpacing(13)
         row1_layout.addWidget(self.lbl_1, 0, 0); row1_layout.addWidget(self.menu_1, 1, 0)
         row1_layout.addWidget(self.lbl_2, 0, 1); row1_layout.addWidget(self.menu_2, 1, 1)
-        opt_lay.addWidget(self.row1_widget)
+        opt_lay.addWidget(self.row1_widget, 0, Qt.AlignmentFlag.AlignHCenter)
         self.row2_widget = QWidget()
         row2_layout = QGridLayout(self.row2_widget); row2_layout.setContentsMargins(0, 0, 0, 0); row2_layout.setHorizontalSpacing(20); row2_layout.setVerticalSpacing(13)
         row2_layout.addWidget(self.lbl_3, 0, 0); row2_layout.addWidget(self.menu_3, 1, 0)
         row2_layout.addWidget(self.lbl_4, 0, 1); row2_layout.addWidget(self.menu_4, 1, 1)
-        opt_lay.addWidget(self.row2_widget)
+        opt_lay.addWidget(self.row2_widget, 0, Qt.AlignmentFlag.AlignHCenter)
         self.home_layout.addWidget(self.options_frame)
 
         self.switches_container = QWidget()
@@ -2070,14 +2201,14 @@ class CopynDownApp(QMainWindow):
         subs_lang_label = QLabel("Lang:"); subs_lang_label.setObjectName("fieldLabel"); subtitles_row.addWidget(subs_lang_label)
         self.subs_lang_combo = QComboBox(); self.subs_lang_combo.setObjectName("subtitleCombo")
         self.subs_lang_combo.addItems(list(self.lang_map.values())[1:])
-        self.subs_lang_combo.setFixedWidth(120)
+        self.subs_lang_combo.setFixedWidth(140)
         self.subs_lang_combo.setCurrentText(self.lang_map.get(self.config_data[self.TAB_VID].get("langs", "en"), "English"))
         subtitles_row.addWidget(self.subs_lang_combo)
         subtitles_row.addSpacing(8)
         subs_trans_label = QLabel("Translate:"); subs_trans_label.setObjectName("fieldLabel"); subtitles_row.addWidget(subs_trans_label)
         self.subs_trans_combo = QComboBox(); self.subs_trans_combo.setObjectName("subtitleCombo")
         self.subs_trans_combo.addItems(list(self.lang_map.values()))
-        self.subs_trans_combo.setFixedWidth(120)
+        self.subs_trans_combo.setFixedWidth(140)
         self.subs_trans_combo.setCurrentText(self.lang_map.get(self.config_data[self.TAB_VID].get("trans_langs", "none"), "None"))
         subtitles_row.addWidget(self.subs_trans_combo)
         subtitles_row.addStretch(1)
@@ -2092,7 +2223,8 @@ class CopynDownApp(QMainWindow):
         switches_layout.addWidget(self.subtitles_row_widget)
         switches_layout.addWidget(self.switch_advanced, 0, Qt.AlignmentFlag.AlignLeft)
         switches_layout.addWidget(self.switch_extract_audio, 0, Qt.AlignmentFlag.AlignLeft)
-        self.home_layout.addWidget(self.switches_container)
+        self.switches_container.setFixedWidth(690)
+        self.home_layout.addWidget(self.switches_container, 0, Qt.AlignmentFlag.AlignHCenter)
 
         self.action_frame = QWidget()
         actions = QHBoxLayout(self.action_frame); actions.setContentsMargins(0, 13, 0, 13); actions.setSpacing(20); actions.addStretch(1)
@@ -2168,7 +2300,7 @@ class CopynDownApp(QMainWindow):
         self.btn_open_location.enterEvent = on_open_loc_enter
         self.btn_open_location.leaveEvent = on_open_loc_leave
         
-        self.btn_clear = QPushButton("Clear history")
+        self.btn_clear = QPushButton("Clear tasks")
         self.btn_clear.setObjectName("dangerButton")
         self.btn_clear.setFixedWidth(120)
         self.btn_clear.clicked.connect(self.clear_entire_queue)
@@ -2212,7 +2344,7 @@ class CopynDownApp(QMainWindow):
 
     def _field(self, label_text, values):
         label = QLabel(label_text); label.setObjectName("fieldLabel")
-        combo = QComboBox(); combo.addItems(values); combo.setMinimumHeight(35); combo.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        combo = QComboBox(); combo.addItems(values); combo.setMinimumHeight(35); combo.setFixedWidth(335)
         return label, combo
 
     def _footer_btn(self, text, width, icon_name=None):
@@ -2604,16 +2736,19 @@ class CopynDownApp(QMainWindow):
             apply = (delay == "All Downloads") or (delay == "Playlist Only" and "list=" in url.lower())
             if apply:
                 # Garante valores numéricos válidos para os intervalos de espera
-                s_min = str(gen_cfg.get("sleep_min", "2")).strip()
-                s_max = str(gen_cfg.get("sleep_max", "5")).strip()
+                s_min = str(gen_cfg.get("sleep_min", "5")).strip()
+                s_max = str(gen_cfg.get("sleep_max", "10")).strip()
                 s_req = str(gen_cfg.get("sleep_req", "1")).strip()
-                if not s_min.isdigit(): s_min = "2"
-                if not s_max.isdigit(): s_max = "5"
+                if not s_min.isdigit(): s_min = "5"
+                if not s_max.isdigit(): s_max = "10"
                 if not s_req.isdigit(): s_req = "1"
                 cmd.extend(["--sleep-interval", s_min, "--max-sleep-interval", s_max, "--sleep-requests", s_req])
             speed_map = {"1 MB/s": "1M", "5 MB/s": "5M", "10 MB/s": "10M", "25 MB/s": "25M", "50 MB/s": "50M"}
             speed_choice = gen_cfg.get("speed_limit", "Unlimited")
             if speed_choice in speed_map: cmd.extend(["--limit-rate", speed_map[speed_choice]])
+            frag_count = str(gen_cfg.get("concurrent_fragments", "1 (Default)")).strip()
+            if frag_count.isdigit() and int(frag_count) > 1:
+                cmd.extend(["--concurrent-fragments", frag_count])
         return cmd
 
     def add_subtitle_args(self, base_cmd, cfg):
@@ -2668,9 +2803,7 @@ class CopynDownApp(QMainWindow):
                 ])
 
             if tab == self.TAB_VID:
-                is_social = any(d in url for d in ["instagram.com", "tiktok.com", "kwai.com", "kw.ai", "twitter.com", ".x.com", "facebook.com", "fb.watch", "reddit.com", "linkedin.com", "pinterest.com", "snapchat.com"])
-                tmpl_map = {"Title (Default)": "%(title)s.%(ext)s", "Title + Video ID": "%(title)s [%(id)s].%(ext)s", "Title + Format ID": "%(title)s [%(format_id)s].%(ext)s", "Title + Resolution": "%(title)s [%(resolution)s].%(ext)s"}
-                o_tmpl = "%(uploader)s [%(id)s].%(ext)s" if is_social else tmpl_map.get(self.config_data.get("General", {}).get("file_template", "Title (Default)"), "%(title)s.%(ext)s")
+                o_tmpl = self._get_video_output_template(url)
             else:
                 o_tmpl = "%(playlist_index&{}. |)s%(title)s.%(ext)s"
             
@@ -2706,13 +2839,12 @@ class CopynDownApp(QMainWindow):
             cfg["embed_subs"] = self.subs_embed_check.isChecked()
             
         r_path = os.path.expanduser(self.config_data["General"]["video_path"])
-        is_social = any(d in url for d in ["instagram.com", "tiktok.com", "kwai.com", "kw.ai", "twitter.com", ".x.com", "facebook.com", "fb.watch", "reddit.com", "linkedin.com", "pinterest.com", "snapchat.com"])
-        
-        tmpl_map = {"Title (Default)": "%(title)s.%(ext)s", "Title + Video ID": "%(title)s [%(id)s].%(ext)s", "Title + Format ID": "%(title)s [%(format_id)s].%(ext)s", "Title + Resolution": "%(title)s [%(resolution)s].%(ext)s"}
-        o_tmpl = "%(uploader)s [%(id)s].%(ext)s" if is_social else tmpl_map.get(self.config_data.get("General", {}).get("file_template", "Title (Default)"), "%(title)s.%(ext)s")
+        o_tmpl = self._get_video_output_template(url)
         
         b_cmd = self.build_base_cmd(url=url)
         vfmt = self.menu_2.currentText().lower()
+        if vfmt == "webm":
+            cfg["embed_subs"] = False
         if cfg["thumb"] and vfmt != "webm": b_cmd.append("--embed-thumbnail")
         if cfg["meta"]:
             b_cmd.extend(["--embed-metadata", "--parse-metadata", "%(playlist_index|)s:%(track_number)s", "--parse-metadata", "%(release_year,release_date,date,upload_date).4s:%(meta_date)s", "--parse-metadata", "%(album_artist,creator,channel|)s:%(meta_album_artist)s"])
@@ -3038,7 +3170,7 @@ class CopynDownApp(QMainWindow):
             is_p = getattr(self, 'current_playlist_item', '') != ""
             if is_conv or is_p:
                 msg = "Conversion Incomplete (Check Logs)" if is_conv else "Download Incomplete (Check Logs)"
-                self.progress_label.setText(msg); self.progress_label.setStyleSheet(f"color: {COLORS['warning']}; font-size: 11px;")
+                self.progress_label.setText(msg); self.progress_label.setStyleSheet("font-size: 11px;")
                 self.progress.setRange(0, 100); self.progress.setValue(100)
                 self.progress.setStyleSheet(f"QProgressBar::chunk {{ background-color: {COLORS['warning']}; }}") 
                 self.add_to_log(f">>> {msg}\n")
@@ -3055,6 +3187,57 @@ class CopynDownApp(QMainWindow):
         self.update_queue_ui()
         self.save_history()
         QTimer.singleShot(2000 if err else 500, self.process_next_in_queue)
+        
+    def _format_eta(self, eta_str):
+        if not eta_str or eta_str == "Unknown":
+            return ""
+        try:
+            parts = [int(p) for p in eta_str.strip().split(":")]
+            total_seconds = 0
+            for p in parts:
+                total_seconds = total_seconds * 60 + p
+
+            days, rem = divmod(total_seconds, 86400)
+            hours, rem = divmod(rem, 3600)
+            minutes, seconds = divmod(rem, 60)
+
+            if days > 0:
+                return f"{days}d {hours}h" if hours > 0 else f"{days}d"
+            if hours > 0:
+                return f"{hours}h {minutes}m" if minutes > 0 else f"{hours}h"
+            if minutes > 0:
+                return f"{minutes}m {seconds}s" if seconds > 0 else f"{minutes}m"
+            return f"{seconds}s"
+        except ValueError:
+            return ""
+
+    def _format_download_progress(self, match, speed_text="", eta_text=""):
+        raw_pct = float(match.group(1))
+        pct = int(raw_pct)
+        size_val, size_unit = match.group(2), match.group(3)
+
+        base_text = f"Downloading{self.current_playlist_item}... {pct}%"
+        card_text = base_text
+        footer_text = base_text
+
+        if size_val and size_unit:
+            try:
+                clean_unit = size_unit.replace("iB", "B")
+                total_size = float(size_val)
+                downloaded_size = min(total_size * (raw_pct / 100.0), total_size)
+                fmt = ".1f" if clean_unit.startswith("G") else ".0f"
+                card_text += f"    •    {downloaded_size:{fmt}} {clean_unit} / {total_size:{fmt}} {clean_unit}"
+            except ValueError:
+                card_text += f"    •    {size_val} {size_unit.replace('iB', 'B')}"
+
+        if speed_text:
+            card_text += f" ({speed_text})"
+
+        if eta_text:
+            card_text += f"    •    {eta_text} left"
+            footer_text += f" ({eta_text} left)"
+
+        return card_text, footer_text
 
     def process_next_in_queue(self):
         if getattr(self, 'current_process', None) is not None: 
@@ -3080,6 +3263,7 @@ class CopynDownApp(QMainWindow):
         task["status"] = "Running"
         task["progress"] = 0
         task.pop("progress_text", None)
+        task.pop("footer_progress_text", None)
         self.fetch_task_title(task)
         self.update_queue_ui()
 
@@ -3105,7 +3289,10 @@ class CopynDownApp(QMainWindow):
         def worker():
             err = False
             last_reported_progress = -1
+            last_ui_update = 0.0
             last_reported_time = -1
+            last_valid_speed = ""
+            last_valid_eta = ""
             post_processors = (
                 "[Merger]", "[ModifyChapters]", "[SplitChapters]", "[ExtractAudio]",
                 "[VideoRemuxer]", "[VideoConvertor]", "[Metadata]", "[EmbedSubtitle]",
@@ -3136,7 +3323,16 @@ class CopynDownApp(QMainWindow):
                             
                         if not is_conv and "Downloading item" in c:
                             m = re.search(r"Downloading item (\d+ of \d+)", c)
-                            if m: self.current_playlist_item = f" [Item {m.group(1)}]"
+                            if m:
+                                self.current_playlist_item = f" (Item {m.group(1)})"
+                                last_reported_progress = -1
+                                last_valid_speed = ""
+                                last_valid_eta = ""
+                                item_text = f"Downloading{self.current_playlist_item}..."
+                                task["progress"] = 0
+                                task["progress_text"] = item_text
+                                task["footer_progress_text"] = item_text
+                                self.safe_ui(self.update_single_queue_row)
                             
                         if is_conv:
                             task["file_path"] = cmd[-1]
@@ -3160,6 +3356,9 @@ class CopynDownApp(QMainWindow):
                             elif c.startswith("[EmbedThumbnail]") and "Adding thumbnail to \"" in c and c.endswith("\""):
                                 detected_file = c.split("Adding thumbnail to \"", 1)[1][:-1]
                             elif c.startswith("[download] Destination: "):
+                                last_reported_progress = -1
+                                last_valid_speed = ""
+                                last_valid_eta = ""
                                 cand = c[len("[download] Destination: "):].strip()
                                 if not cand.lower().endswith(ignore_exts):
                                     detected_file = cand
@@ -3167,34 +3366,50 @@ class CopynDownApp(QMainWindow):
                                 cand = c[len("[download] "):-len(" has already been downloaded")].strip()
                                 if not cand.lower().endswith(ignore_exts):
                                     detected_file = cand
-                            if detected_file:
+                            if detected_file and not detected_file.lower().endswith(ignore_exts):
                                 task["file_path"] = detected_file
                             
-                        if "100%" in c or "already been downloaded" in c or "already is in target format" in c:
+                        if "100% of " in c or "already been downloaded" in c or "already is in target format" in c:
                             self.safe_ui(self.add_to_log, c)
                             if not is_conv:
                                 task["progress"] = 100
-                                self.safe_ui(self.update_queue_ui)
+                                self.safe_ui(self.update_single_queue_row)
                                 
                         elif debug_mode or ("B/s" not in c and "ETA" not in c and "time=" not in c): 
                             self.safe_ui(self.add_to_log, c)
                             
                         if not is_conv:
-                            if c.startswith(post_processors) and not err and not self.is_cancelling:
+                            if c.startswith(post_processors) and not self.is_cancelling:
                                 pp_text = f"Post-processing{self.current_playlist_item}..."
                                 if task.get("progress_text") != pp_text:
                                     task["progress"] = 100
                                     task["progress_text"] = pp_text
+                                    task["footer_progress_text"] = pp_text
                                     self.safe_ui(self.update_single_queue_row)
 
-                            m = self.re_progress.search(c)
-                            if m and not err and not self.is_cancelling:
-                                new_progress = int(float(m.group(1)))
-                                if new_progress != last_reported_progress:
-                                    last_reported_progress = new_progress
-                                    task["progress"] = new_progress
-                                    task["progress_text"] = f"Downloading{self.current_playlist_item}... {task['progress']}%"
-                                    self.safe_ui(self.update_single_queue_row)
+                            if c.startswith("[download]") and " in " not in c:
+                                m = self.re_progress.search(c)
+                                if m and not self.is_cancelling:
+                                    speed_val, speed_unit = m.group(4), m.group(5)
+                                    if speed_val and speed_val != "Unknown" and speed_unit:
+                                        last_valid_speed = f"{speed_val} {speed_unit.replace('iB', 'B')}"
+
+                                    eta_clean = self._format_eta(m.group(6))
+                                    if eta_clean:
+                                        last_valid_eta = eta_clean
+
+                                    now = time.monotonic()
+                                    new_progress = int(float(m.group(1)))
+                                    if new_progress != last_reported_progress or (now - last_ui_update) >= 1.0:
+                                        last_reported_progress = new_progress
+                                        last_ui_update = now
+                                        card_txt, footer_txt = self._format_download_progress(
+                                            m, last_valid_speed, last_valid_eta
+                                        )
+                                        task["progress"] = new_progress
+                                        task["progress_text"] = card_txt
+                                        task["footer_progress_text"] = footer_txt
+                                        self.safe_ui(self.update_single_queue_row)
 
                 return_code = self.current_process.wait()
 
@@ -3281,6 +3496,13 @@ class CopynDownApp(QMainWindow):
                 self.reset_status()
                 if self.download_queue and not self.is_updating:
                     self.process_next_in_queue()
+                    
+        def save_last_check():
+            try:
+                with open(last_check_file, "w", encoding="utf-8") as f:
+                    f.write(str(time.time()))
+            except Exception as e:
+                self.safe_ui(self.add_to_log, f">>> Warning: Could not save update check timestamp: {e}")
 
         if not os.path.exists(self.ytdlp_path):
             self.safe_ui(self.add_to_log, ">>> Warning: yt-dlp is missing! Update check skipped. Please check your 'bin' folder.")
@@ -3307,7 +3529,7 @@ class CopynDownApp(QMainWindow):
                     if line.strip(): self.safe_ui(self.add_to_log, f"[yt-dlp update] {line.strip()}")
             if result.returncode != 0 and not output.strip():
                 self.safe_ui(self.add_to_log, f">>> yt-dlp update check failed with exit code {result.returncode}.")
-            with open(last_check_file, "w", encoding="utf-8") as f: f.write(str(time.time()))
+            save_last_check()
             if show_message:
                 final_msg = "yt-dlp update check completed."
                 if result.returncode == 0:
@@ -3326,7 +3548,7 @@ class CopynDownApp(QMainWindow):
                 self.safe_ui(show_ytdlp_result)
         except subprocess.TimeoutExpired:
             self.safe_ui(self.add_to_log, ">>> yt-dlp update check timed out after 60 seconds.")
-            with open(last_check_file, "w", encoding="utf-8") as f: f.write(str(time.time()))
+            save_last_check()
             if show_message:
                 def show_ytdlp_timeout():
                     QApplication.setOverrideCursor(Qt.CursorShape.ArrowCursor)
@@ -3337,7 +3559,7 @@ class CopynDownApp(QMainWindow):
         except Exception as e:
             err_msg = str(e) 
             self.safe_ui(self.add_to_log, f">>> yt-dlp update check error: {err_msg}")
-            with open(last_check_file, "w", encoding="utf-8") as f: f.write(str(time.time()))
+            save_last_check()
             if show_message:
                 def show_ytdlp_err(msg=err_msg):
                     QApplication.setOverrideCursor(Qt.CursorShape.ArrowCursor)
