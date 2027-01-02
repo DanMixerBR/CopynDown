@@ -1643,8 +1643,11 @@ class CopynDownApp(QMainWindow):
             file_path = task["cmd"][-1]
         if file_path:
             resolved = os.path.realpath(os.path.expanduser(file_path))
-            if os.path.isfile(resolved):
-                return resolved
+            return resolved if os.path.isfile(resolved) else ""
+
+        # Conversões sempre têm caminho exato; nunca faz busca aproximada na pasta
+        if task.get("is_convert"):
+            return ""
 
         dest_folder = task.get("dest_folder", "")
         if task.get("status") == "Completed" and dest_folder:
@@ -1730,7 +1733,6 @@ class CopynDownApp(QMainWindow):
             task = self.download_queue[index]
             if task["status"] == "Running":
                 task["status"] = "Stopped"
-                self._deleting_active = True
                 self.remove_task_by_ref(task)
                 self.cancel_download()
             else:
@@ -1835,8 +1837,24 @@ class CopynDownApp(QMainWindow):
 
         if task.get("is_convert"):
             cmd = list(old_cmd)
-            src = cmd[3] if len(cmd) > 3 else ""
             old_dst = cmd[-1]
+
+            # Localiza o arquivo de origem pelo flag "-i" (independe do Debug mode)
+            src = ""
+            if "-i" in cmd:
+                i_idx = cmd.index("-i")
+                if i_idx + 1 < len(cmd) - 1:
+                    src = cmd[i_idx + 1]
+
+                # Sincroniza "-loglevel verbose" apenas no cabeçalho (antes de "-i")
+                header = cmd[:i_idx]
+                if "-loglevel" in header:
+                    lvl_idx = header.index("-loglevel")
+                    if lvl_idx + 1 < len(header):
+                        del cmd[lvl_idx:lvl_idx + 2]
+                        i_idx -= 2
+                if gen_cfg.get("debug_mode", False):
+                    cmd[i_idx:i_idx] = ["-loglevel", "verbose"]
             ext = os.path.splitext(old_dst)[1].lower().lstrip(".")
             is_vid = ext in {"mp4", "mkv", "webm", "mov", "avi"}
 
@@ -1908,7 +1926,15 @@ class CopynDownApp(QMainWindow):
             ])
 
         if is_video:
-            new_cmd = self.add_subtitle_args(new_cmd, tab_cfg)
+            for flag in ("--write-subs", "--write-auto-subs"):
+                if flag in old_cmd:
+                    new_cmd.append(flag)
+            for flag in ("--sub-langs", "--convert-subs"):
+                val = _get_opt(flag)
+                if val is not None:
+                    new_cmd.extend([flag, val])
+            if "--embed-subs" in old_cmd and out_ext != "webm":
+                new_cmd.append("--embed-subs")
             if out_ext == "webm":
                 new_cmd = [a for a in new_cmd if a not in ("--embed-thumbnail", "--embed-subs")]
 
@@ -2027,7 +2053,7 @@ class CopynDownApp(QMainWindow):
                 
     def paste_url_btn(self):
         try:
-            text = QApplication.clipboard().text()[:2000]
+            text = QApplication.clipboard().text().strip()[:2000]
             self.main_entry.setText(text); self.evaluate_ui_state()
             if not self.is_busy and not self.is_updating:
                 if self.is_valid_media_url(text): self.reset_status("URL Detected!"); self.schedule_reset()
@@ -2537,7 +2563,7 @@ class CopynDownApp(QMainWindow):
     def on_clipboard_change(self):
         try:
             if not self.config_data.get("General", {}).get("auto_paste", True) or self.current_category in [self.TAB_C_VID, self.TAB_C_AUD]: return
-            text = QApplication.clipboard().text()[:2000]
+            text = QApplication.clipboard().text().strip()[:2000]
             if self.is_valid_media_url(text) and self.main_entry.text() != text:
                 self.main_entry.setText(text); self.evaluate_ui_state()
                 if not self.is_busy and not self.is_updating:
@@ -2960,7 +2986,7 @@ class CopynDownApp(QMainWindow):
                             pending_logs.append(f"[Auto-Fix] Forced H.264 codec to allow scaling to {th}p.")
             
             if e_fin == "avi":
-                if vc in ["copy", "libvpx-vp9"]:
+                if vc in ["copy", "libx265", "libvpx-vp9"]:
                     vc = "libx264"
                     pending_logs.append("[Auto-Fix] Forced H.264 codec for AVI compatibility.")
                 if ac in ["copy", "aac", "flac", "alac", "libopus"]:
@@ -3137,7 +3163,6 @@ class CopynDownApp(QMainWindow):
                 self.add_to_log(f">>> Warning: Could not delete incomplete file: {e}")
         
         if self.is_cancelling:
-            self._deleting_active = False
             for t in self.download_queue:
                 if t["status"] == "Running":
                     t["status"] = "Stopped"
@@ -3269,7 +3294,6 @@ class CopynDownApp(QMainWindow):
 
         cmd = task["cmd"]; is_conv = task["is_convert"]
         self.is_cancelling = False
-        self._deleting_active = False
         self.status_timer.stop()
         self.toggle_buttons("disabled"); self.current_playlist_item = ""
 
